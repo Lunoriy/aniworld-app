@@ -14,6 +14,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 DEFAULTS = {"look": "glass", "recent": []}
 
 
+def stamp():
+    """Changes with every update of the installed files"""
+    return max(os.stat(os.path.join(HERE, f)).st_mtime_ns for f in os.listdir(HERE) if f.endswith((".py", ".css")))
+
+
 class Settings(dict):
     """Only what belongs to the window. Everything about downloads is kept by aniworld-rs itself."""
 
@@ -40,6 +45,7 @@ class App(Adw.Application):
     def __init__(self, demo=False):
         super().__init__(application_id=APP_ID, flags=Gio.ApplicationFlags.NON_UNIQUE if demo else Gio.ApplicationFlags.DEFAULT_FLAGS)
         self.demo, self.window, self.engine = demo, None, None
+        self.stamp, self.renew = stamp(), False
         self.settings = Settings("" if demo else os.path.join(GLib.get_user_config_dir(), "aniworld-app", "settings.json"))
 
     def do_startup(self):
@@ -55,6 +61,10 @@ class App(Adw.Application):
         self.engine = Engine()
 
     def do_activate(self):
+        if self.window and not self.window.get_visible() and not self.window.live and stamp() != self.stamp:
+            self.renew = True       # updated while it waited in the background: main() starts the new version
+            self.quit()
+            return
         if not self.window:
             from .window import Window
             self.window = Window(self)
@@ -87,4 +97,8 @@ def main():
     a.add_argument("--version", action="version", version=VERSION)
     args = a.parse_args()
     GLib.set_prgname(APP_ID)
-    sys.exit(App(args.demo).run([sys.argv[0]]))
+    app = App(args.demo)
+    code = app.run([sys.argv[0]])
+    if app.renew:
+        os.execv(sys.executable, [sys.executable, "-m", "aniapp", *sys.argv[1:]])
+    sys.exit(code)
