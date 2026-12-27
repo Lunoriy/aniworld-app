@@ -20,7 +20,7 @@ def stamp():
 
 
 class Settings(dict):
-    """Only what belongs to the window. Everything about downloads is kept by aniworld-rs itself."""
+    """Only what belongs to the window. Everything about downloads is kept by the downloader itself."""
 
     def __init__(self, path):
         super().__init__(DEFAULTS)
@@ -92,7 +92,7 @@ class App(Adw.Application):
 
 
 def main():
-    a = argparse.ArgumentParser(prog="aniworld-app", description="Window for aniworld-rs")
+    a = argparse.ArgumentParser(prog="aniworld-app", description="Search, download and watch series")
     a.add_argument("--demo", action="store_true", help="start with invented series, without the network")
     a.add_argument("--version", action="version", version=VERSION)
     args = a.parse_args()

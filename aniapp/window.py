@@ -660,7 +660,7 @@ class Window(Adw.ApplicationWindow):
         self.poll()
 
     def broken(self, text):
-        ask = Adw.AlertDialog(heading="aniworld-rs does not start", body=text)
+        ask = Adw.AlertDialog(heading="The downloader does not start", body=text)
         ask.add_css_class("alert")
         ask.add_response("ok", "OK")
         ask.present(self)
@@ -670,7 +670,7 @@ class Window(Adw.ApplicationWindow):
             if self.restarts < 3:
                 self.restarts += 1
                 self.asking = False
-                self.toast("aniworld-rs stopped and is starting again")
+                self.toast("The downloader stopped and is starting again")
                 self.engine.start(self.ready, self.broken)
         elif getattr(self.engine, "base", True):
             self.poll()
@@ -770,7 +770,7 @@ class Window(Adw.ApplicationWindow):
     def show_settings(self):
         o = self.options
         if not o:
-            self.toast("aniworld-rs is still starting")
+            self.toast("The downloader is still starting")
             return
 
         def choice(values, names, now, pick):

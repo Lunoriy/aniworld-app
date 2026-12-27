@@ -1,9 +1,10 @@
-"""Runs aniworld-rs as a private local server and talks to its JSON API without blocking the window."""
+"""Runs the downloader core as a private local server and talks to its JSON API without blocking the window."""
 import ctypes
 import hashlib
 import json
 import os
 import re
+import shutil
 import signal
 import subprocess
 import threading
@@ -14,8 +15,9 @@ from urllib import error, parse, request
 from gi.repository import GLib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-PLACES = (os.environ.get("ANIWORLD_RS_BIN", ""), os.path.join(HERE, "..", "aniworld-rs"),
-          os.path.join(HERE, "..", "..", "aniworld-rs", "target", "release", "aniworld-rs"))
+PLACES = (os.environ.get("ANIWORLD_CORE_BIN", ""), os.path.join(HERE, "..", "core"),
+          os.path.join(HERE, "..", "core", "target", "x86_64-unknown-linux-musl", "release", "aniworld-core"),
+          os.path.join(HERE, "..", "core", "target", "release", "aniworld-core"))
 _libc = ctypes.CDLL(None)
 _open = request.build_opener(request.ProxyHandler({})).open       # the engine is local, never ask a proxy for it
 
@@ -26,6 +28,17 @@ class ApiError(Exception):
 
 def find_engine():
     return next((os.path.realpath(p) for p in PLACES if p and os.path.isfile(p) and os.access(p, os.X_OK)), None)
+
+
+def state_file():
+    """Settings and watch list of the downloader. Up to 0.1.0 they belonged to aniworld-rs, that file is taken over once."""
+    config = GLib.get_user_config_dir()
+    path, old = os.path.join(config, "aniworld-app", "downloads.json"), os.path.join(config, "aniworld-rs", "web.json")
+    if not os.path.exists(path) and os.path.isfile(old):
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        shutil.copyfile(old, path + ".tmp")
+        os.replace(path + ".tmp", path)
+    return path
 
 
 def _tied():
@@ -41,11 +54,12 @@ class Engine:
     def start(self, ready, failed):
         binary = find_engine()
         if not binary:
-            GLib.idle_add(failed, "aniworld-rs was not found. Please run install.sh again.")
+            GLib.idle_add(failed, "The downloader was not found. Please run install.sh again.")
             return
         self.base = None
         self.last.clear()
         self.process = subprocess.Popen([binary, "web", "--port", "0"], cwd=os.path.expanduser("~"), text=True,
+                                        env={"ANIWORLD_WEB_STATE": state_file(), **os.environ},
                                         stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, preexec_fn=_tied)
         threading.Thread(target=self._listen, args=(self.process, ready, failed), daemon=True).start()
 
@@ -58,7 +72,7 @@ class Engine:
                 self.base, up = found.group(0), True
                 GLib.idle_add(ready)
         if not up:
-            GLib.idle_add(failed, "\n".join(self.last) or "aniworld-rs could not be started.")
+            GLib.idle_add(failed, "\n".join(self.last) or "The downloader could not be started.")
 
     def dead(self):
         return self.process is not None and self.process.poll() is not None
@@ -75,7 +89,7 @@ class Engine:
 
     def fetch(self, method, path, body=None, timeout=120, **query):
         if not self.base:
-            raise ApiError("aniworld-rs is still starting.")
+            raise ApiError("The downloader is still starting.")
         url = self.base + path + ("?" + parse.urlencode(query) if query else "")
         data = json.dumps(body if body is not None else {}).encode() if method != "GET" else None
         req = request.Request(url, data, {"Content-Type": "application/json"}, method=method)
@@ -89,7 +103,7 @@ class Engine:
                 text = f"Error {e.code}"
             raise ApiError(text) from None
         except OSError as e:
-            raise ApiError(f"aniworld-rs does not answer ({e})") from None
+            raise ApiError(f"The downloader does not answer ({e})") from None
 
     def _run(self, pool, work, done, fail):
         def job():
