@@ -21,7 +21,7 @@ cp aniapp/assets/icon.png "$icon"
 mkdir -p "$(dirname "$svg")"; cp aniapp/assets/icon.svg "$svg"
 cat > "$bin" <<END
 #!/bin/sh
-PYTHONPATH="$app" exec python3 -m aniapp "\$@"
+PYTHONPATH="$app" exec python3 -P -m aniapp "\$@"
 END
 chmod +x "$bin"
 cat > "$desktop" <<END
