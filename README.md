@@ -24,6 +24,4 @@ Settings offer Glass, Light and Dark. The blur behind the glass comes from a des
 
 The core in `core/` runs as a process of its own, only on 127.0.0.1, and ends with the app. Settings are in `~/.config/aniworld-app/`; those of an earlier aniworld-rs are taken over at the first start.
 
-Click through the demo and save pictures: `python3 tests/shots.py <folder> [glass|light|dark]`
-
 Only download what you are allowed to. Not affiliated with AniWorld or SerienStream. Building blocks and style sheet come from [Pods](https://github.com/Lunoriy/Pods), hence GPL-3.0-only, see [LICENSE](LICENSE). The core is under the MIT license, see [core/LICENSE](core/LICENSE).
